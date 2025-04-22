@@ -20,7 +20,7 @@ from setuptools import setup, find_packages
 setup(
     name = 'alexfitter',
     packages = find_packages(),
-version = "1.2.15",
+version = "1.2.16",
     description = 'A global inference framework for photometry and RV',
     author = 'Maximilian N. Günther & Tansu Daylan',
     author_email = 'maximilian.guenther@esa.int',
