@@ -14,9 +14,6 @@ Web: www.mnguenther.com
 from setuptools import setup, find_packages
 
 
-
-
-
 setup(
     name = 'alexfitter',
     packages = find_packages(),
