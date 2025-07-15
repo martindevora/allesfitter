@@ -222,7 +222,7 @@ def estimate_jitter(x,y,white_noise,
     #::: run MCMC
     def run_mcmc(sampler):
         p0 = initial + 1e-8 * np.random.randn(nwalkers, ndim)
-        sampler.run_mcmc(p0, total_steps/thin_by, thin_by=thin_by, progress=True);
+        sampler.run_mcmc(p0, total_steps//thin_by, thin_by=thin_by, progress=True)
     
     if multiprocess:    
         with closing(Pool(processes=(multiprocess_cores))) as pool:
