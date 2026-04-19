@@ -16,6 +16,26 @@ Web: www.mnguenther.com
 
 from __future__ import print_function, division, absolute_import
 
+#::: ellc submodule setup
+import shutil
+import sys
+import os
+import subprocess
+
+_ellc_path = os.path.join(os.path.dirname(__file__), 'ellc')
+_lib_path = os.path.join(_ellc_path, 'ellc', 'libellc.so')
+if not os.path.exists(_lib_path):
+    print("[ellc] libellc.so not found, running make...")
+    try:
+        subprocess.check_call(['make', '-B'], cwd=_ellc_path)
+        shutil.copy(os.path.join(_ellc_path, 'libellc.so'), _lib_path)
+        print("[ellc] libellc.so built successfully.")
+    except Exception as e:
+        print(f"Could not build libellc.so. Please ensure make and dependencies are available: {e}")
+
+import alexfitter.ellc.ellc as _alexfitter_ellc
+sys.modules['ellc'] = _alexfitter_ellc
+
 #::: modules
 import numpy as np
 import matplotlib.pyplot as plt
