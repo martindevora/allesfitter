@@ -38,7 +38,7 @@ rm -rf dist* .tox .pytest_cache build alexfitter-reqs *egg-info
 "${CONDA_EXE}" create --override-channels -c conda-forge -n alexfitter-reqs python=3.10 -y
 RELEASE_PYTHON="${CONDA_BASE}/envs/alexfitter-reqs/bin/python"
 "${RELEASE_PYTHON}" -m pip install -U pip setuptools numpy==2.1.1
-sed -i '23s/.*/version = "'${git_tag}'"/' setup.py
+sed -i '23s/.*/version = "'${git_tag}'",/' setup.py
 "${RELEASE_PYTHON}" -m pip install -e .
 "${RELEASE_PYTHON}" -m pip list --format=freeze > requirements.txt
 git add requirements.txt setup.py
