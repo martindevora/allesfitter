@@ -41,7 +41,6 @@ alexfitter/
 ├── lightcurves.py           # Limb-darkening translation utilities
 ├── spots.py                 # Star spot modeling
 ├── GUI.ipynb                # Jupyter notebook GUI
-├── ellc/                    # Git submodule: fork of pmaxted/ellc (Fortran extension)
 ├── flares/                  # aflare flare model
 ├── priors/                  # Prior transformations & noise estimation
 ├── limb_darkening/          # LDC utilities
@@ -117,7 +116,7 @@ model = a.generate_model(xx=time, inst='TESS', key='flux')
 ### Prerequisites
 
 - Python `>= 3.10` (release.sh uses Python 3.10)
-- `make` and a Fortran compiler (`gfortran`) to build the bundled `ellc` extension
+- A Fortran compiler (`gfortran`) to build `ellc>=1.9.0,<1.10` from PyPI (sdist only, installed as a dependency)
 - `conda` recommended
 
 ### Conda Environment Setup
@@ -149,14 +148,13 @@ pip install -e .
 | `corner` | Corner plots |
 | `wotan` | Time-series flattening |
 | `brokenaxes` | Broken-axis plots |
-| `ellc` | Bundled Fortran light-curve/RV model |
+| `ellc` | Fortran light-curve/RV model, from PyPI (`ellc>=1.9.0,<1.10`) |
 
 ## Build & Test
 
 **No formal test suite exists.** There is no `tox.ini`, `pytest` configuration, or `tests/` directory.
 
 - The file `test.py` in the repo root is a **user script** (loads an `allesclass` instance), not a unit test.
-- The only tests inside the bundled `ellc` submodule: `alexfitter/ellc/test/test_lc_rv.py`
 
 ### Validate Installation
 

@@ -31,7 +31,7 @@ version = "1.2.20",
                  'Intended Audience :: Science/Research',
                  'License :: OSI Approved :: MIT License',
                  'Programming Language :: Python'],
-    #install_requires=['numpy>=1.10'],
+    install_requires=['ellc>=1.9.0,<1.10'],
     include_package_data = True
     )
 
