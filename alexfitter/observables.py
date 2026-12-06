@@ -370,6 +370,12 @@ def calc_rho(R, M,
 ###############################################################################
 #::: Derive the host's density from transit and RV observations
 ###############################################################################
+#: G in cgs and the length of a day in seconds, as numbers: the host density is computed in every likelihood call of a fit, and
+#: the same formula with astropy units costs ~4 ms per call, more than the transit model of an only_planets fit (tests/test_density.py)
+_G_CGS = G.cgs.value
+_DAY_IN_SECONDS = (1. * u.d).to(u.s).value
+
+
 def calc_rho_host(P, radius_1, rr, rho_comp,
                            return_unit='cgs'):
     """
@@ -390,18 +396,10 @@ def calc_rho_host(P, radius_1, rr, rho_comp,
 
     Returns
     -------
-    None.
+    The density of the host in g cm^-3 (the only return_unit that is implemented), as a float or an array.
     """
-    #apply units
-    P *= u.d #in days
-    rho_comp = rho_comp * u.g / (u.cm)**3 #in cgs
-    
-    #calculate
-    rho_host = ( (3*np.pi) / (G*P**2) * (1./radius_1)**3 - rr**3 * rho_comp ).decompose()
-    
-    #return
     if return_unit == 'cgs':
-        return rho_host.cgs.value
+        return (3*np.pi) / (_G_CGS * (P * _DAY_IN_SECONDS)**2) * (1./radius_1)**3 - rr**3 * rho_comp
     else:
         return None #TODO
 
