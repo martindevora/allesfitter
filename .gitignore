@@ -1,5 +1,5 @@
 *.pyc
-__pychache__
+__pycache__/
 .DS_Store
 .ipynb_checkpoints
 *.egg-info
@@ -8,3 +8,5 @@ build/
 /.idea/
 /tutorials/
 /paper/
+.tox/
+.pytest_cache/
