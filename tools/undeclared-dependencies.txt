@@ -1,0 +1,11 @@
+# What `import alexfitter` and `mcmc_fit` need and setup.py does not declare (install_requires = ['ellc>=1.9.0,<1.10'] only).
+# Found by installing the wheel in an empty environment (see docs/TESTING.md, "Known problems"):
+#   import alexfitter  ->  ModuleNotFoundError: seaborn, then tqdm, then statsmodels, then dynesty
+#   mcmc_fit           ->  ImportError: you must install 'h5py' to use the HDFBackend
+# SHERLOCK declares them itself, which is why the package works there. When install_requires is completed this file is not
+# needed any more: tools/verify_package.sh says so, and test_the_wheel_declares_what_the_package_imports stops failing.
+seaborn
+tqdm
+statsmodels
+dynesty
+h5py
