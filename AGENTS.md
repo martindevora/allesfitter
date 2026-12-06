@@ -40,6 +40,7 @@ alexfitter/
 ├── __init__.py              # Package init; defines allesclass & GUI()
 ├── basement.py              # Basement class — data/settings container
 ├── computer.py              # Core model computation (ellc interface, likelihoods)
+├── fast_model.py            # only_planets: the analytic transit model (batman) that replaces ellc for a planet around a sphere
 ├── config.py                # Global config initializer
 ├── general_output.py        # Plotting, labels, initial-guess handling
 ├── mcmc.py                  # MCMC fitting wrapper (emcee)
@@ -166,6 +167,7 @@ pip install -e .
 | `wotan` | Time-series flattening |
 | `brokenaxes` | Broken-axis plots |
 | `ellc` | Fortran light-curve/RV model, from PyPI (`ellc>=1.9.0,<1.10`) |
+| `batman-package` | Optional (`pip install alexfitter[fast]`): the analytic transit model of the setting `only_planets` |
 
 ## Build & Test
 

@@ -14,6 +14,7 @@ that only published. The suite that exists now is small on purpose and every tes
 | `test_lightcurves.py`, `test_time_series.py`, `test_inout.py` | unit | the pure functions: limb darkening spaces (round trip, and that every point of the Kipping space is physical), orbit geometry, cleaning, clipping, binning, masks, csv and json |
 | `test_config_and_model.py` | integration | the crash course directory is parsed (9 free parameters, 97 points); the model computed with `ellc` is deterministic, flat out of the transit, centred on the ephemeris, and its depth scales as `rr**2`; `update_params` does not touch what was read |
 | `test_config_and_model.py::..._validated_one` | regression | the depth of the first tutorial: 1.3024 % (rr 0.1, `q1 = q2 = 0.5`) with `ellc` 1.9.1, tolerance 5e-5 |
+| `test_fast_model.py` | integration | `only_planets,True` (batman instead of ellc): the transit, the limb-darkening laws it accepts, the occultation of the planet with `sbratio`, eccentric orbits and the exposure integration are compared with `ellc` (finest grid) on grids of radius, impact parameter, `sbratio`, `f_c`/`f_s` and `n_int`, with a tolerance of 1e-3 of the transit depth; the cache of models; and that every fit the analytic model cannot reproduce is refused with its reason. Needs `batman-package` (the tests are skipped without it; `tox.ini` installs it). Mutation-checked: breaking the convention of the argument of periastron, the exposure rule or the planet's light makes 3 to 8 of them fail |
 | `test_statistics.py` | integration | white noise passes the four residual tests and a random walk fails them |
 | `test_outputs.py` | integration | `show_initial_guess` writes its figures |
 | `test_fit_e2e.py` | e2e | `mcmc_fit` on the crash course at the smallest scale (24 walkers, 600 steps, ~6 s) recovers the simulated planet: radius ratio within 3 sigma, period within 4 sigma, epoch within 4 sigma |
@@ -55,7 +56,7 @@ A test with no type marker is a `unit` (`tests/conftest.py` adds it).
 | Stage | Runs | Where | Blocks |
 |---|---|---|---|
 | **While developing** | the tests of what you touch, `pytest tests/test_lightcurves.py` | your machine | nothing |
-| **Pull request and merge** | `py311-gha` (offline, not slow, sockets closed: 51 tests in ~10 s, under a minute with the environment) and the `package` job (`tools/verify_package.sh`) | GitHub Actions | the merge |
+| **Pull request and merge** | `py311-gha` (offline, not slow, sockets closed: 88 tests in ~10 s, under a minute with the environment) and the `package` job (`tools/verify_package.sh`) | GitHub Actions | the merge |
 | **Release** (`release.sh --tests`) | `py311-gha` and `py311-local` (every test, including the nested-sampling fit of ~160 s), then `tools/verify_package.sh` on the built package | the machine of the release | the release |
 | **After the release** | `tools/verify_release.sh VERSION`: the published version installed from PyPI in a clean container | any machine with Docker | the announcement |
 

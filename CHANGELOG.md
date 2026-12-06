@@ -7,7 +7,13 @@ what this change set does.
 
 ### Added
 
-- A test suite (`tests/`: 51 tests in ~10 s for the pull request, 52 with the nested-sampling fit of ~170 s for the release, plus 2 expected failures that record known problems) with its strategy in `docs/TESTING.md`: unit, integration, e2e (an MCMC fit of the first
+- **`only_planets,True`** (setting, default `False`): the transit of a planet around a spherical star is computed with `batman`
+  (`alexfitter/fast_model.py`) instead of `ellc`. `ellc` costs microseconds per point whatever the system, and in a nested-sampling
+  fit of SHERLOCK's kind it was 85-94 % of the time. It reproduces `ellc` for the transit with no, linear or quadratic limb darkening,
+  the occultation of the planet (`sbratio`), eccentric orbits and the exposure integration (same trapezoid rule), and refuses at the
+  start, with every reason, a fit that needs what it does not do (phase curves, flares, TTVs, other shapes and limb-darkening laws,
+  spots, heating). `batman-package` is optional: `pip install alexfitter[fast]`. 37 tests in `tests/test_fast_model.py`.
+- A test suite (`tests/`: 88 tests in ~10 s for the pull request, 89 with the nested-sampling fit of ~170 s for the release, plus 2 expected failures that record known problems) with its strategy in `docs/TESTING.md`: unit, integration, e2e (an MCMC fit of the first
   tutorial at the smallest scale), smoke and one regression test; `pytest.ini`, `tests/conftest.py` and `tox.ini` with the stages
   `py311-gha` and `py311-local`.
 - `.github/workflows/tests.yml`: the pull request and the merge run the `gha` stage and a `package` job that builds the wheel,

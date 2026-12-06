@@ -30,6 +30,17 @@ Copy `tests/data/crash_course/` to start. **Results are written in `<directory>/
 The settings that decide the cost: `multiprocess,True`, `multiprocess_cores,2` (a number, or `all`), and for MCMC `mcmc_nwalkers`,
 `mcmc_total_steps`, `mcmc_burn_steps`, `mcmc_thin_by`; for nested sampling `ns_nlive` and `ns_tol`.
 
+**`only_planets,True`** (default `False`) computes the transit with `batman`, an analytic model, instead of `ellc`, which models any
+eclipsing system and costs microseconds per point whatever the system is. It reproduces what `ellc` gives for a planet around a
+spherical star: the transit with no, linear (`lin`) or quadratic (`quad`) limb darkening of the star, the occultation of the planet
+with its surface-brightness ratio (`b_sbratio_<inst>`), eccentric orbits (`b_f_c`, `b_f_s`) and the integration over the exposure
+time (`t_exp_<inst>`, `t_exp_n_int_<inst>`). It needs `pip install alexfitter[fast]` (`batman-package`). The fit stops at the start,
+with every reason, if a setting needs what the analytic model does not do: `phase_curve`, `N_flares`, `fit_ttvs`, a stellar shape other
+than `sphere`, a limb-darkening law other than `lin` and `quad` (and any law for the planet), spots, planetary heating, `didt` and
+`domdt`. The grid settings (`host_grid_<inst>`, `<companion>_grid_<inst>`) are ignored: they belong to `ellc`. Where it applies, the
+model is within 1e-3 of the transit depth of `ellc` with its finest grid (for an eccentric orbit the epoch differs by under 5 s,
+because the two models define the reference time of an eccentric transit slightly differently), see `tests/test_fast_model.py`.
+
 ## What to run, in this order
 
 ```python
