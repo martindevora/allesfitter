@@ -33,7 +33,8 @@ rm -rf dist* .tox .pytest_cache build alexfitter-reqs *egg-info
 "${CONDA_EXE}" env remove -n alexfitter-reqs -y 2>/dev/null || true
 if [[ "${run_tests}" == true ]]; then
   # the stages of docs/TESTING.md that the release runs: gha and local, then the package that would be published
-  python -m tox -r -e py311-gha,py311-local > tests.log
+  "${CONDA_BASE}/bin/python" -m pip install -q tox-conda
+  "${CONDA_BASE}/bin/python" -m tox -r -e py311-gha,py311-local > tests.log
   grep -q "congratulations" tests.log || { echo "Tests failed (tests.log); release aborted." >&2; exit 1; }
   bash tools/verify_package.sh python || { echo "The built package fails its check; release aborted." >&2; exit 1; }
 else

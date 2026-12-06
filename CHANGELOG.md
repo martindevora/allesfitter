@@ -22,6 +22,12 @@ what this change set does.
 - `release.sh --tests` runs the stages and verifies the package (it used to refuse: "no configured tox test command").
 - `docs/TESTING.md`, `docs/AGENTS_USER.md` (guide for people and agents that use the package), a pull request template with a `Docs` section.
 
+### Fixed
+
+- `release.sh --tests` failed before running a test: tox-conda created its environments with the default channels of Anaconda, which
+  refuse `conda create` until their terms of service are accepted. `tox.ini` now asks for `conda-forge` only (as watson does) and
+  `release.sh` installs tox-conda. The script had never been run with `--tests` since it was changed to run the stages.
+
 ### Known problems, found by the suite and not fixed
 
 - `setup.py` declares only `ellc`: `import alexfitter` after `pip install alexfitter` fails (`seaborn`, `tqdm`, `statsmodels`, `dynesty`;
