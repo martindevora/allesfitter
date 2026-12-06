@@ -88,6 +88,9 @@ class Basement():
         
         self.load_settings()
         self.load_params()
+        if self.settings['only_planets']:
+            from .fast_model import check_only_planets
+            check_only_planets(self.settings, self.params)
         self.load_data()
         
         if self.settings['shift_epoch']:
@@ -170,7 +173,8 @@ class Basement():
         
         rows = np.genfromtxt( os.path.join(self.datadir,'settings.csv'),dtype=None,encoding='utf-8',delimiter=',' )
 
-        #::: make backwards compatible
+        #::: make backwards compatible (careful: a NEW setting must not start with "planets" or "ld_law": it would be renamed here;
+        #::: "planets_only" was ignored for that reason and is called "only_planets")
         for i, row in enumerate(rows):
 #            print(row)
             name = row[0]
@@ -329,6 +333,15 @@ class Basement():
             self.settings['secondary_eclipse'] = set_bool(self.settings['secondary_eclipse'])
         else:
             self.settings['secondary_eclipse'] = False
+            
+            
+        #::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+        #::: Planets only: the analytic transit model instead of ellc
+        #::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+        if ('only_planets' in self.settings.keys()) and len(self.settings['only_planets']):
+            self.settings['only_planets'] = set_bool(self.settings['only_planets'])
+        else:
+            self.settings['only_planets'] = False
                         
             
         #::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

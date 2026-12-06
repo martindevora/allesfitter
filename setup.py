@@ -32,6 +32,7 @@ version = "1.2.21",
                  'License :: OSI Approved :: MIT License',
                  'Programming Language :: Python'],
     install_requires=['ellc>=1.9.0,<1.10'],
+    extras_require={'fast': ['batman-package>=2.5']},   # the analytic transit model of only_planets
     include_package_data = True
     )
 

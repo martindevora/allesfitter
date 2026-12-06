@@ -59,6 +59,7 @@ except ImportError:
 from . import config
 # from .limb_darkening import LDC3
 from .flares.aflare import aflare1
+from . import fast_model
 # from .exoworlds_rdx.lightcurves.lightcurve_tools import calc_phase
 from .lightcurves import translate_limb_darkening_from_q_to_u as q_to_u
 # from .lightcurves import translate_limb_darkening_from_u_to_q as u_to_q
@@ -471,7 +472,11 @@ def flux_subfct_ellc(params, inst, companion, xx=None, settings=None, t_exp=None
     #::: if: planet and EB lightcurve model
     #-------------------------------------------------------------------------- 
     if (params[companion+'_rr'] is not None) and (params[companion+'_rr'] > 0):
-        model_flux1, model_flux2 = ellc.fluxes(
+        if settings.get('only_planets', False):
+            #::: the analytic model (batman) instead of ellc, for a planet around a spherical star; see fast_model.py
+            model_flux1, model_flux2 = fast_model.planet_fluxes(params, inst, companion, xx, t_exp, n_int, settings)
+        else:
+            model_flux1, model_flux2 = ellc.fluxes(
                                     t_obs =       xx, 
                                     radius_1 =    params[companion+'_radius_1'], 
                                     radius_2 =    params[companion+'_radius_2'], 
