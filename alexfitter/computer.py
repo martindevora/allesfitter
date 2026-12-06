@@ -1243,7 +1243,7 @@ def calculate_lnlike_total(params):
                 
                 #::: calculate the model; if there are any NaN, return -np.inf
                 model = calculate_model(params, inst, key)
-                if any(np.isnan(model)) or any(np.isinf(model)): 
+                if not np.isfinite(model).all(): 
                     return -np.inf
                 
                 #::: calculate errors, baseline and stellar variability
@@ -1253,7 +1253,7 @@ def calculate_lnlike_total(params):
                 
                 #::: calculate residuals and inv_simga2
                 residuals = config.BASEMENT.data[inst][key] - model - baseline - stellar_var
-                if any(np.isnan(residuals)): 
+                if np.isnan(residuals).any(): 
                     return -np.inf
                 inv_sigma2_w = 1./yerr_w**2
                 
@@ -1275,7 +1275,7 @@ def calculate_lnlike_total(params):
                 
                 #::: calculate the model; if there are any NaN, return -np.inf
                 model = calculate_model(params, inst, key)
-                if any(np.isnan(model)) or any(np.isinf(model)): return -np.inf
+                if not np.isfinite(model).all(): return -np.inf
                 
                 
                 #::: if that baseline is in FCTs
@@ -1289,7 +1289,7 @@ def calculate_lnlike_total(params):
                     
                     #::: calculate residuals and inv_simga2
                     residuals = config.BASEMENT.data[inst][key] - model - baseline - stellar_var
-                    if any(np.isnan(residuals)): raise ValueError('There are NaN in the residuals. Something horrible happened.')
+                    if np.isnan(residuals).any(): raise ValueError('There are NaN in the residuals. Something horrible happened.')
                     inv_sigma2_w = 1./yerr_w**2
                     
                     #::: calculate lnlike
@@ -1333,7 +1333,7 @@ def calculate_lnlike_total(params):
                 
                 #::: calculate the model. if there are any NaN, return -np.inf
                 model_i = calculate_model(params, inst, key)
-                if any(np.isnan(model_i)) or any(np.isinf(model_i)): return -np.inf
+                if not np.isfinite(model_i).all(): return -np.inf
                                
                 #::: calculate the errors and baseline
                 yerr_w_i = calculate_yerr_w(params, inst, key)

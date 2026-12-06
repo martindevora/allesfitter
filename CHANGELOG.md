@@ -13,7 +13,7 @@ what this change set does.
   the occultation of the planet (`sbratio`), eccentric orbits and the exposure integration (same trapezoid rule), and refuses at the
   start, with every reason, a fit that needs what it does not do (phase curves, flares, TTVs, other shapes and limb-darkening laws,
   spots, heating). `batman-package` is optional: `pip install alexfitter[fast]`. 37 tests in `tests/test_fast_model.py`.
-- A test suite (`tests/`: 88 tests in ~10 s for the pull request, 89 with the nested-sampling fit of ~170 s for the release, plus 2 expected failures that record known problems) with its strategy in `docs/TESTING.md`: unit, integration, e2e (an MCMC fit of the first
+- A test suite (`tests/`: 101 tests in ~10 s for the pull request, 102 with the nested-sampling fit of ~170 s for the release, plus 2 expected failures that record known problems) with its strategy in `docs/TESTING.md`: unit, integration, e2e (an MCMC fit of the first
   tutorial at the smallest scale), smoke and one regression test; `pytest.ini`, `tests/conftest.py` and `tox.ini` with the stages
   `py311-gha` and `py311-local`.
 - `.github/workflows/tests.yml`: the pull request and the merge run the `gha` stage and a `package` job that builds the wheel,
@@ -27,6 +27,19 @@ what this change set does.
 - `release.sh --tests` failed before running a test: tox-conda created its environments with the default channels of Anaconda, which
   refuse `conda create` until their terms of service are accepted. `tox.ini` now asks for `conda-forge` only (as watson does) and
   `release.sh` installs tox-conda. The script had never been run with `--tests` since it was changed to run the stages.
+
+### Performance
+
+- **The host density of the stellar-density prior is computed without astropy units** (`observables.calc_rho_host`). It runs in every
+  likelihood call of a fit with `params_star.csv` (SHERLOCK's fits), and with units it cost ~4 ms per call, more than the transit model of
+  an `only_planets` fit. The number is the same (relative 1e-12, tests/test_density.py). `calc_rho`, used with an RV amplitude in a joint
+  transit and RV fit, still uses units.
+- The guards of the likelihood use numpy reductions (`np.isfinite(model).all()`) instead of Python's `any()` over the array: the same -inf
+  for a NaN or an infinity (tests/test_lnlike_guards.py), without a Python loop over the points.
+- Measured on the directory of a real SHERLOCK fit (TOI 237.01: 2534 points, Gaussian-process baseline, host-density prior, secondary
+  eclipse), per likelihood call, one core: 1.2.22 with `ellc` 18.6 ms; 1.2.22 with `only_planets,True` 4.2 ms; this version with
+  `only_planets,True` 0.19 ms, with the same log-likelihood to the last digit. With `ellc` it is 14.3 ms (the density alone). What is left per call is
+  mostly the Gaussian process (celerite) and the transit model.
 
 ### Known problems, found by the suite and not fixed
 
