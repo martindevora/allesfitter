@@ -44,6 +44,7 @@ alexfitter/
 ├── config.py                # Global config initializer
 ├── general_output.py        # Plotting, labels, initial-guess handling
 ├── mcmc.py                  # MCMC fitting wrapper (emcee)
+├── gpu_model.py             # gpu: the same model and the random walks of dynesty in batches on an NVIDIA GPU (cupy)
 ├── nested_sampling.py       # Nested sampling wrapper (dynesty)
 ├── mcmc_output.py           # MCMC post-processing
 ├── nested_sampling_output.py # NS post-processing
@@ -168,6 +169,7 @@ pip install -e .
 | `brokenaxes` | Broken-axis plots |
 | `ellc` | Fortran light-curve/RV model, from PyPI (`ellc>=1.9.0,<1.10`) |
 | `batman-package` | Optional (`pip install alexfitter[fast]`): the analytic transit model of the setting `only_planets` |
+| `cupy` | Optional (`cupy-cuda12x[ctk]` or `cupy-cuda13x[ctk]`, according to the driver): the setting `gpu` |
 
 ## Build & Test
 

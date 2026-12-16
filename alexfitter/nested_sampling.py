@@ -110,23 +110,43 @@ def ns_fit(datadir):
     tol    = config.BASEMENT.settings['ns_tol']      # (defualt 0.01) the stopping criterion
         
      
+    #::: the steps of the random walks, and the GPU
+    options = {}
+    if config.BASEMENT.settings['ns_walks'] is not None:
+        options['walks'] = config.BASEMENT.settings['ns_walks']
+    gpu_pool = None
+    if config.BASEMENT.settings['gpu']:
+        from .gpu_model import BatchLikelihood, BatchPool, DEFAULT_WALKS
+        options.setdefault('walks', DEFAULT_WALKS)
+        batch = BatchLikelihood(config.BASEMENT, size=nlive)
+        batch.compare(ns_lnlike)
+        gpu_pool = BatchPool(batch, ns_lnlike)
+        logprint('\nRunning on the GPU, in batches of', gpu_pool.size, 'and', options['walks'], 'steps per random walk.')
+
+
     #::: run
     if config.BASEMENT.settings['ns_modus']=='static':
         logprint('\nRunning Static Nested Sampler...')
         logprint('--------------------------')
         t0 = timer()
         
-        if config.BASEMENT.settings['multiprocess']:
+        if gpu_pool is not None:
+            sampler = dynesty.NestedSampler(ns_lnlike, ns_prior_transform, ndim,
+                                            pool=gpu_pool, queue_size=gpu_pool.size,
+                                            bound=bound, sample=sample, nlive=nlive, **options)
+            sampler.run_nested(dlogz=tol, print_progress=config.BASEMENT.settings['print_progress'])
+
+        elif config.BASEMENT.settings['multiprocess']:
              with closing(Pool(processes=(config.BASEMENT.settings['multiprocess_cores']))) as pool:
                 logprint('\nRunning on', config.BASEMENT.settings['multiprocess_cores'], 'CPUs.')
                 sampler = dynesty.NestedSampler(ns_lnlike, ns_prior_transform, ndim, 
                                                 pool=pool, queue_size=config.BASEMENT.settings['multiprocess_cores'], 
-                                                bound=bound, sample=sample, nlive=nlive)
+                                                bound=bound, sample=sample, nlive=nlive, **options)
                 sampler.run_nested(dlogz=tol, print_progress=config.BASEMENT.settings['print_progress'])
             
         else:
             sampler = dynesty.NestedSampler(ns_lnlike, ns_prior_transform, ndim,
-                                            bound=bound, sample=sample, nlive=nlive)
+                                            bound=bound, sample=sample, nlive=nlive, **options)
             sampler.run_nested(dlogz=tol, print_progress=config.BASEMENT.settings['print_progress'])
             
         t1 = timer()
@@ -139,17 +159,23 @@ def ns_fit(datadir):
         logprint('--------------------------')
         t0 = timer()
         
-        if config.BASEMENT.settings['multiprocess']:
+        if gpu_pool is not None:
+            sampler = dynesty.DynamicNestedSampler(ns_lnlike, ns_prior_transform, ndim,
+                                                   pool=gpu_pool, queue_size=gpu_pool.size,
+                                                   bound=bound, sample=sample, **options)
+            sampler.run_nested(nlive_init=nlive, dlogz_init=tol, print_progress=config.BASEMENT.settings['print_progress'])
+
+        elif config.BASEMENT.settings['multiprocess']:
              with closing(Pool(processes=config.BASEMENT.settings['multiprocess_cores'])) as pool:
                 logprint('\nRunning on', config.BASEMENT.settings['multiprocess_cores'], 'CPUs.')
                 sampler = dynesty.DynamicNestedSampler(ns_lnlike, ns_prior_transform, ndim, 
                                                        pool=pool, queue_size=config.BASEMENT.settings['multiprocess_cores'], 
-                                                       bound=bound, sample=sample)
+                                                       bound=bound, sample=sample, **options)
                 sampler.run_nested(nlive_init=nlive, dlogz_init=tol, print_progress=config.BASEMENT.settings['print_progress'])
             
         else:
             sampler = dynesty.DynamicNestedSampler(ns_lnlike, ns_prior_transform, ndim,
-                                                   bound=bound, sample=sample)
+                                                   bound=bound, sample=sample, **options)
             sampler.run_nested(nlive_init=nlive, print_progress=config.BASEMENT.settings['print_progress'])
             
         t1 = timer()

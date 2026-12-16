@@ -11,6 +11,53 @@ If you use *allesfitter* or parts of it in your work, please cite and acknowledg
 
 https://www.allesfitter.com/
 
+**Faster fits of planets: `only_planets` and `gpu`**
+
+This repository is published on PyPI as `alexfitter` (`import alexfitter`). It adds two settings to the original *allesfitter*. Both go in
+the `settings.csv` of the fit, and both are off by default.
+
+*1. `only_planets`: an analytic transit model.* *ellc* can model any eclipsing system, and is slow for it. For planets around a spherical
+star, this setting computes the light curve with *batman* instead, with the same result to within 0.1 % of the transit depth:
+
+    pip install "alexfitter[fast]"
+
+    only_planets,True
+
+It covers one or several planets, eccentric orbits, occultations (`secondary_eclipse,True`), long exposures (`t_exp_<inst>`,
+`t_exp_n_int_<inst>`) and no, linear or quadratic limb darkening. It does not do TTVs, phase curves, spots, flares or stars that are not
+spheres: the fit then stops at the start and says why. Leave it off for those.
+
+*2. `gpu`: nested sampling on an NVIDIA GPU* (versions after 1.2.23). It needs `only_planets,True` and *cupy*; choose the package for the CUDA
+version that `nvidia-smi` shows:
+
+    pip install "cupy-cuda12x[ctk]"     # CUDA 12
+    pip install "cupy-cuda13x[ctk]"     # CUDA 13
+
+    only_planets,True
+    gpu,True
+
+Then run the fit as always:
+
+    import alexfitter
+    alexfitter.ns_fit('allesfit')
+    alexfitter.ns_output('allesfit')
+
+| | On the GPU | On the CPU, as before |
+|---|---|---|
+| Fit | `ns_fit` with `ns_sample,rwalk` | `mcmc_fit`, other samplers |
+| Data | photometry, one or several instruments | radial velocities |
+| Model | what `only_planets` covers | what needs *ellc* |
+| Baseline | `sample_offset`, `sample_linear`, `sample_GP_*`, `hybrid_offset`, `hybrid_poly_*`, `hybrid_spline` | `hybrid_spline` with a smoothing value |
+
+With `gpu,True`, `ns_fit` stops at the start, with the reason, if it cannot compute the fit, if there is no GPU, or if the GPU does not
+reproduce the likelihood of the CPU. `multiprocess` is ignored.
+
+Each random walk of the sampler takes 100 steps on the GPU. `ns_walks,32` is about three times faster and was enough for circular orbits;
+keep 100 if the eccentricity is free. On a light curve of 3447 points with a Gaussian process, an RTX 5060 Ti took 24 s with 32 steps and 59 s
+with 100; 7 cores of a busy machine took 166-182 s and 416 s.
+
+All the details are in [docs/AGENTS_USER.md](docs/AGENTS_USER.md).
+
 **Allesfitter citations**:
 
 Please cite both the paper and the code, like `\citep{allesfitter-paper, allesfitter-code}`, with:
@@ -54,6 +101,7 @@ Please cite both the paper and the code, like `\citep{allesfitter-paper, allesfi
     - dynesty: Speagel, J. (2019), arXiv:1904.02180
     - emcee: Foreman-Mackey, D., et al. (2013), Publications of the Astronomical Society of the Pacific, 125, 306
     - celerite: Foreman-Mackey, D., et al. (2017), The Astronomical Journal, 154, 220
+    - batman (with only_planets): Kreidberg, L. (2015), Publications of the Astronomical Society of the Pacific, 127, 1161
     - corner: Foreman-Mackey, D., et al. 
     - python: Rossum G. (1995), Technical Report, Python Reference Manual, Amsterdam, The Netherlands
     - numpy: van der Walt S., et al. (2011), Comput. Sci. Eng., 13, 22
