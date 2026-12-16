@@ -41,6 +41,19 @@ than `sphere`, a limb-darkening law other than `lin` and `quad` (and any law for
 model is within 1e-3 of the transit depth of `ellc` with its finest grid (for an eccentric orbit the epoch differs by under 5 s,
 because the two models define the reference time of an eccentric transit slightly differently), see `tests/test_fast_model.py`.
 
+**`gpu,True`** (default `False`) runs `ns_fit` on an NVIDIA GPU. It needs `only_planets,True` and `cupy` (`pip install cupy-cuda12x[ctk]`
+or `cupy-cuda13x[ctk]`, according to the driver), and dynesty 2. It computes the likelihoods of `ns_nlive` random walks at the same time;
+`multiprocess` is ignored, and one CPU core is used. `mcmc_fit` and the outputs do not use the GPU. It has every baseline and stellar
+variability of the CPU (`none`, `sample_offset`, `sample_linear`, the four `sample_GP_*`, `hybrid_offset`, `hybrid_poly_0` to
+`hybrid_poly_6`, `hybrid_spline`) except `hybrid_spline` with a smoothing value of your own and `hybrid_GP`; a fit with one of those, with
+radial velocities or with an `ns_sample` other than `rwalk` stops at the start with every reason. Before sampling, 32 vectors of the prior are
+computed on the CPU too, and the fit stops if the two likelihoods differ.
+
+**`ns_walks`** (for the CPU and the GPU) is the number of steps of every random walk. Empty: dynesty's default on the CPU (20 + the number of
+parameters, at least 25), and 100 on the GPU. The time is proportional to it. `ns_walks,32` makes the GPU fit about three times faster and
+gave the same evidence and parameters with circular orbits; with free eccentricity (`f_c`, `f_s`) keep the 100, because `rsuma`, `f_c` and
+`f_s` still change between runs with short walks.
+
 ## What to run, in this order
 
 ```python

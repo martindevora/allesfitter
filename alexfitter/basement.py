@@ -91,6 +91,9 @@ class Basement():
         if self.settings['only_planets']:
             from .fast_model import check_only_planets
             check_only_planets(self.settings, self.params)
+        if self.settings['gpu']:
+            from .gpu_model import check_gpu
+            check_gpu(self.settings)
         self.load_data()
         
         if self.settings['shift_epoch']:
@@ -342,6 +345,12 @@ class Basement():
             self.settings['only_planets'] = set_bool(self.settings['only_planets'])
         else:
             self.settings['only_planets'] = False
+
+        #::: nested sampling on a GPU (gpu_model.py)
+        if ('gpu' in self.settings.keys()) and len(self.settings['gpu']):
+            self.settings['gpu'] = set_bool(self.settings['gpu'])
+        else:
+            self.settings['gpu'] = False
                         
             
         #::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -405,6 +414,8 @@ class Basement():
                 
         self.settings['ns_nlive'] = int(self.settings['ns_nlive'])
         self.settings['ns_tol'] = float(self.settings['ns_tol'])
+        #::: steps of every random walk (ns_sample,rwalk); None: dynesty's default, or gpu_model.DEFAULT_WALKS with gpu,True
+        self.settings['ns_walks'] = None if is_empty_or_none('ns_walks') else int(self.settings['ns_walks'])
         
 #        if self.settings['ns_sample'] == 'auto':
 #            if self.ndim < 10:

@@ -22,6 +22,13 @@ what this change set does.
 - `release.sh --tests` runs the stages and verifies the package (it used to refuse: "no configured tox test command").
 - `docs/TESTING.md`, `docs/AGENTS_USER.md` (guide for people and agents that use the package), a pull request template with a `Docs` section.
 
+- **`gpu,True`** (setting, default `False`): `ns_fit` on an NVIDIA GPU (`alexfitter/gpu_model.py`), for the fits of `only_planets,True` with
+  every baseline and stellar variability except `hybrid_GP` and `hybrid_spline` with a smoothing value. A SHERLOCK fit (TIC 224298134: 3447 points, 11 parameters,
+  Gaussian process, secondary eclipse), RTX 5060 Ti against 7 cores of a busy machine: 24 s against 166-182 s with walks of ~32 steps,
+  59 s against 416 s with 100. Parameters within 0.13 of their error in the fits compared with one solution; on a posterior with several
+  narrow ones (the same curve with `hybrid_spline`), the evidence of three runs was 14941.4 to 14941.9, and 14941.4 and 14941.6 on the CPU.
+- **`ns_walks`** (setting): steps of every random walk of the nested sampling. Empty keeps dynesty's default on the CPU; 100 on the GPU.
+
 ### Fixed
 
 - `release.sh --tests` failed before running a test: tox-conda created its environments with the default channels of Anaconda, which
@@ -45,6 +52,12 @@ what this change set does.
 
 - `setup.py` declares only `ellc`: `import alexfitter` after `pip install alexfitter` fails (`seaborn`, `tqdm`, `statsmodels`, `dynesty`;
   `mcmc_fit` also needs `h5py`). Recorded as an `xfail`; the list is in `tools/undeclared-dependencies.txt`.
+- `hybrid_spline` is never a spline: its smoothing factor is the sum of the weights (~ the number of points), which suits residuals in units
+  of their error, and the residuals are in relative flux. FITPACK accepts its first try, one cubic polynomial for the whole curve, whatever
+  the variability (checked up to 10 %). The GPU reproduces it as it is.
+- `hybrid_GP` is in neither list of baselines of `calculate_lnlike_total`: the log-likelihood of the photometry is 0 for every parameter.
+- `ns_bound,multi` can end in a segmentation fault inside `scipy.cluster.vq.kmeans2` (called by dynesty), on the CPU and on the GPU. Seen
+  with a real curve whose correlated noise was fitted with a polynomial; `ns_bound,single` avoids it.
 - `mcmc_output` fails with matplotlib >= 3.8 (`tick.label`); the v2 API fails (`KeyError: 'host_lambda'`); the tutorials import
   `allesfitter` and the package is `alexfitter`; `MANIFEST.in` names a logo that does not exist; importing the package forces the
   `fork` start method. See "Known problems" in `docs/TESTING.md`.
