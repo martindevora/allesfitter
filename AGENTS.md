@@ -44,6 +44,7 @@ alexfitter/
 ├── config.py                # Global config initializer
 ├── general_output.py        # Plotting, labels, initial-guess handling
 ├── mcmc.py                  # MCMC fitting wrapper (emcee)
+├── gp_matern32.py           # celerite's Matern-3/2 as a Kalman filter: the curve of the noise estimation, and its likelihood on the GPU
 ├── gpu_model.py             # gpu: the same model and the random walks of dynesty in batches on an NVIDIA GPU (cupy)
 ├── nested_sampling.py       # Nested sampling wrapper (dynesty)
 ├── mcmc_output.py           # MCMC post-processing

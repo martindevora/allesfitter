@@ -79,6 +79,7 @@ def estimate_noise(datadir):
         gp_decor(
                  time, data_minus_model, 
                  multiprocess=config.BASEMENT.settings['multiprocess'], multiprocess_cores=config.BASEMENT.settings['multiprocess_cores'],
+                 gpu=config.BASEMENT.settings['gpu'],
                  outdir=outdir, fname=fname, fname_summary=fname_summary
                  )
                 
@@ -177,6 +178,7 @@ def estimate_noise_out_of_transit(datadir, inst=None, **kwargs):
                  time, flux, 
                  ind_in = ind_in, ind_out=ind_out,
                  multiprocess=config.BASEMENT.settings['multiprocess'], multiprocess_cores=config.BASEMENT.settings['multiprocess_cores'],
+                 gpu=config.BASEMENT.settings['gpu'],
                  outdir=outdir, fname=fname, fname_summary=fname_summary, 
                  **kwargs
                  )

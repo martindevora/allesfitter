@@ -45,6 +45,7 @@ Then run the fit as always:
 | | On the GPU | On the CPU, as before |
 |---|---|---|
 | Fit | `ns_fit` with `ns_sample,rwalk` | `mcmc_fit`, other samplers |
+| Noise | the MCMC of `estimate_noise` and `estimate_noise_out_of_transit` (after 1.2.24) | |
 | Data | photometry, one or several instruments | radial velocities |
 | Model | what `only_planets` covers | what needs *ellc* |
 | Baseline | `sample_offset`, `sample_linear`, `sample_GP_*`, `hybrid_offset`, `hybrid_poly_*`, `hybrid_spline` | `hybrid_spline` with a smoothing value |
