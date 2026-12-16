@@ -46,6 +46,7 @@ from tqdm import tqdm
 
 #::: lightcurves modules
 from . import index_transits, index_eclipses, phase_fold, rebin_err, get_first_epoch
+from ... import gp_matern32
 
 #::: plotting settings
 import seaborn as sns
@@ -117,6 +118,27 @@ def log_probability(params):
     return ll + lp
 
 
+def log_probability_gpu(params, batch):
+    '''
+    log_probability of every row of params, in one go; batch is the gp_matern32.BatchLikelihood of xx, yy
+    '''
+    ll = batch(params)
+    lp = np.array([external_log_prior(row) for row in params], dtype=float)
+    return np.where(np.isfinite(lp), ll + lp, -np.inf)
+
+
+def check_gpu_likelihood(batch, params):
+    '''
+    stops if the GPU does not give the numbers of log_probability (celerite, on the CPU)
+    '''
+    gpu = log_probability_gpu(params, batch)
+    cpu = np.array([log_probability(row) for row in params])
+    both = np.isfinite(cpu) & np.isfinite(gpu)
+    if not both.any() or (np.abs(gpu - cpu)[both] > .05 + 1e-4*np.abs(cpu[both])).any():
+        raise RuntimeError('The GPU does not reproduce the log-likelihood of celerite. Use gpu,False, and please report it '
+                           '(CPU: %s; GPU: %s).' % (cpu, gpu))
+
+
 
 ###############################################################################
 #::: run
@@ -135,7 +157,7 @@ def gp_decor(x,y,
         method='median_posterior', chunk_size=2000, Nsamples_detr=10, Nsamples_plot=10, 
         xlabel='x', ylabel='y', ydetr_label='ydetr',
         outdir='gp_decor', fname=None, fname_summary=None,
-        multiprocess=False, multiprocess_cores=None,
+        multiprocess=False, multiprocess_cores=None, gpu=False,
         figstretch=1, rasterized=True):
     
     '''
@@ -214,12 +236,17 @@ def gp_decor(x,y,
         prefix of the output files (e.g. a planet name)
     multiprocess : bool (default True)
         run MCMC on many cores        
+    gpu : bool (default False)
+        compute the likelihoods of the MCMC on an NVIDIA GPU (needs cupy; only with gp_code 'celerite').
+        The sampler is the same; multiprocess is then ignored
     '''
 
     if (gp_code=='celerite') & ('celerite' not in sys.modules):
         raise ValueError('You are trying to use "celerite", but it is not installed.')
     elif (gp_code=='george') & ('george' not in sys.modules):
         raise ValueError('You are trying to use "george", but it is not installed.')
+    if gpu and gp_code!='celerite':
+        raise ValueError('gpu=True needs gp_code="celerite".')
 
     
     #::: make it luser proof and recalculate the true first epoch
@@ -412,7 +439,8 @@ def gp_decor(x,y,
         multiprocess_cores = cpu_count()-1
         
     logprint('\nRunning MCMC fit...')
-    if multiprocess: logprint('\tRunning on', multiprocess_cores, 'CPUs.')   
+    if gpu: logprint('\tRunning on the GPU.')
+    elif multiprocess: logprint('\tRunning on', multiprocess_cores, 'CPUs.')   
     
     
     #::: initial guesses
@@ -471,7 +499,12 @@ def gp_decor(x,y,
         sampler.run_mcmc(p0, total_steps//thin_by, thin_by=thin_by, progress=True)
     
     
-    if multiprocess:    
+    if gpu:
+        batch = gp_matern32.BatchLikelihood(xx, yy-MEAN, yyerr/err_norm)
+        check_gpu_likelihood(batch, initial + np.random.default_rng(0).normal(size=(8, ndim)))
+        sampler = emcee.EnsembleSampler(nwalkers, ndim, log_probability_gpu, args=(batch,), vectorize=True, backend=backend)
+        run_mcmc(sampler)
+    elif multiprocess:    
         with closing(Pool(processes=(multiprocess_cores))) as pool:
             sampler = emcee.EnsembleSampler(nwalkers, ndim, log_probability, pool=pool, backend=backend)
             run_mcmc(sampler)
@@ -494,6 +527,10 @@ def gp_decor(x,y,
         
         
     def gp_predict_in_chunks(ybuf, xbuf, quiet=False):
+        if GP_CODE=='celerite': #the same numbers as gp.predict, in a time proportional to the number of points
+            log_sigma, log_rho = gp.get_parameter_vector()
+            mu, var = gp_matern32.predict(xx, ybuf-MEAN, gp._yerr, xbuf, log_sigma, log_rho)
+            return mu+MEAN, var
         #::: predict in chunks of 1000 data points to not crash memory
         mu = []
         var = []
