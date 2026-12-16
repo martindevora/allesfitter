@@ -246,6 +246,6 @@ def test_the_steps_adapt_within_a_batch():
     start = .5 + .1*(axes @ np.random.default_rng(1).normal(size=(ndim, size))).T
     for scale in (1., 30.):                                                      # 30: hardly any step would be accepted
         items = [SimpleNamespace(u=u, loglstar=-4., axes=axes, scale=scale, rseed=3, kwargs={"walks": 60}) for u in start]
-        blobs = [walk[4] for walk in BatchPool(target, None)._walk(items)]
+        blobs = [getattr(walk, "tuning_info", walk[4]) for walk in BatchPool(target, None)._walk(items)]
         assert .3 < blobs[0]["scale"] < 3
         assert .35 < blobs[0]["accept"]/(blobs[0]["accept"] + blobs[0]["reject"]) < .65

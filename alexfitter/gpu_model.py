@@ -418,8 +418,9 @@ class BatchPool:
 
     def __init__(self, batch, lnlike):
         import dynesty
-        if int(dynesty.__version__.split('.')[0]) != 2:
-            raise ImportError("gpu,True works with dynesty 2, and this is %s" % dynesty.__version__)
+        self.version = int(dynesty.__version__.split('.')[0])
+        if self.version not in (2, 3):
+            raise ImportError("gpu,True works with dynesty 2 and 3, and this is %s" % dynesty.__version__)
         self.batch, self.size, self.lnlike = batch, batch.size, lnlike
 
     def map(self, function, items):
@@ -429,17 +430,42 @@ class BatchPool:
             return []
         if inner is self.lnlike:
             return [float(x) for x in self.batch(np.array(items))]
-        name = getattr(inner, '__name__', '')
-        if name == 'sample_rwalk':
+        name = getattr(inner, '__qualname__', '')
+        if name in ('sample_rwalk', 'RWalkSampler.sample'):                # dynesty 2, dynesty 3
             return self._walk(items)
         if name == 'sample_unif':
             u = np.array([item.u for item in items])
             v = self.batch.prior_transform(u)
-            return [(u[i], v[i], _output(value), 1, None) for i, value in enumerate(self.batch(v))]
+            return [self._point(u[i], v[i], value, 1, None) for i, value in enumerate(self.batch(v))]
+        if name == 'UnitCubeSampler.sample':
+            return self._cube(items)
         return [function(item) for item in items]
 
+    def _point(self, u, v, lnl, calls, tuning):
+        """A new point, as each version of dynesty wants it."""
+        from dynesty.utils import LoglOutput
+        lnl = LoglOutput(float(lnl), False)
+        if self.version == 2:
+            return u, v, lnl, calls, tuning
+        from dynesty.internal_samplers import SamplerReturn
+        stats = dict(n_proposals=calls) if tuning is None else dict(n_accept=tuning['accept'], n_reject=tuning['reject'])
+        return SamplerReturn(u=u, v=v, logl=lnl, ncalls=calls, evaluation_history=[], tuning_info=tuning, proposal_stats=stats)
+
+    def _cube(self, items):
+        """dynesty 3 draws from the whole prior, for every item, until the point is above the limit."""
+        n, random = len(items), np.random.default_rng(items[0].rseed)
+        limit = np.array([float(item.loglstar) for item in items])
+        u, lnl, calls, left = np.empty((n, items[0].kwargs['ndim'])), np.empty(n), np.zeros(n, dtype=int), np.arange(n)
+        while len(left):
+            u[left] = random.random((len(left), u.shape[1]))
+            lnl[left] = self.batch(self.batch.prior_transform(u[left]))
+            calls[left] += 1
+            left = left[~(lnl[left] > limit[left])]
+        v = self.batch.prior_transform(u)
+        return [self._point(u[i], v[i], lnl[i], int(calls[i]), None) for i in range(n)]
+
     def _walk(self, items):
-        """dynesty.sampling.generic_random_walk (without periodic or reflective parameters) for all the walks at the same time.
+        """dynesty's generic_random_walk (without periodic or reflective parameters) for all the walks at the same time.
 
         dynesty corrects the size of the steps once each time that its queue is empty, by a factor of at most exp(1/ndim): enough with
         one walk per core, but with hundreds the likelihood contour shrinks as fast as that between two corrections, and the walks end
@@ -476,9 +502,4 @@ class BatchPool:
         # dynesty goes on from this size, with the acceptance that it had in the second half (the mean of the walks: it adds them up)
         accept = (accepted.sum() - tuned)/n
         blob = {'accept': accept, 'reject': walks - tuning - accept, 'scale': float(np.mean(scale))*factor}
-        return [(u[i], v[i], _output(lnl[i]), walks, dict(blob)) for i in range(n)]
-
-
-def _output(value):
-    from dynesty.utils import LoglOutput
-    return LoglOutput(float(value), False)
+        return [self._point(u[i], v[i], lnl[i], walks, dict(blob)) for i in range(n)]

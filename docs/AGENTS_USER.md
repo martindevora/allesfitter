@@ -42,7 +42,7 @@ model is within 1e-3 of the transit depth of `ellc` with its finest grid (for an
 because the two models define the reference time of an eccentric transit slightly differently), see `tests/test_fast_model.py`.
 
 **`gpu,True`** (default `False`) runs `ns_fit` on an NVIDIA GPU. It needs `only_planets,True` and `cupy` (`pip install cupy-cuda12x[ctk]`
-or `cupy-cuda13x[ctk]`, according to the driver), and dynesty 2. It computes the likelihoods of `ns_nlive` random walks at the same time;
+or `cupy-cuda13x[ctk]`, according to the driver), and dynesty 2 or 3. It computes the likelihoods of `ns_nlive` random walks at the same time;
 `multiprocess` is ignored, and one CPU core is used. `mcmc_fit` and the outputs do not use the GPU. It has every baseline and stellar
 variability of the CPU (`none`, `sample_offset`, `sample_linear`, the four `sample_GP_*`, `hybrid_offset`, `hybrid_poly_0` to
 `hybrid_poly_6`, `hybrid_spline`) except `hybrid_spline` with a smoothing value of your own and `hybrid_GP`; a fit with one of those, with
